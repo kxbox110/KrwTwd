@@ -3,16 +3,15 @@ plugins {
 }
 
 android {
-    namespace 'tw.funfun.krwtwd'
+    namespace 'com.example.krwtwd'
     compileSdk 34
 
     defaultConfig {
-        applicationId 'tw.funfun.krwtwd'
+        applicationId 'com.example.krwtwd'
         minSdk 21
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
-        vectorDrawables.useSupportLibrary = false
+        versionCode 2
+        versionName '1.1'
     }
 
     buildTypes {
