@@ -1,7 +1,12 @@
 package com.example.krwtwd;
 
 import android.app.Activity;
+import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -155,11 +160,19 @@ public class MainActivity extends Activity {
         scroll.addView(col, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView title = new TextView(this);
-        title.setText("韓幣 ⇄ 台幣");
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(Color.parseColor("#1B2A41"));
+        // 標題：韓國國旗 ⇄ 台灣國旗
+        LinearLayout title = new LinearLayout(this);
+        title.setOrientation(LinearLayout.HORIZONTAL);
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        title.addView(new FlagView(this, FlagView.KOREA), new LinearLayout.LayoutParams(dp(42), dp(28)));
+        TextView arrows = new TextView(this);
+        arrows.setText("⇄");
+        arrows.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+        arrows.setTypeface(Typeface.DEFAULT_BOLD);
+        arrows.setTextColor(Color.parseColor("#1B2A41"));
+        arrows.setPadding(dp(10), 0, dp(10), 0);
+        title.addView(arrows);
+        title.addView(new FlagView(this, FlagView.TAIWAN), new LinearLayout.LayoutParams(dp(42), dp(28)));
         col.addView(title);
 
         TextView sub = new TextView(this);
@@ -189,9 +202,9 @@ public class MainActivity extends Activity {
 
         // 輸入欄放在最上面，鍵盤升起時才不會被擋住；匯率資訊與按鈕放在欄位下方
         // 韓幣
-        krwEdit = addField(col, "韓幣 ₩", KRW_NAMES, KRW_VALUES, 0);
+        krwEdit = addField(col, "KRW", KRW_NAMES, KRW_VALUES, 0);
         // 台幣
-        twdEdit = addField(col, "台幣 NT$", TWD_NAMES, TWD_VALUES, 1);
+        twdEdit = addField(col, "TWD", TWD_NAMES, TWD_VALUES, 1);
 
         col.addView(statusBox, sbp);
 
@@ -255,12 +268,20 @@ public class MainActivity extends Activity {
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
 
+        // 國旗圖示 + 幣別代碼（KRW / TWD）
+        LinearLayout labelRow = new LinearLayout(this);
+        labelRow.setOrientation(LinearLayout.HORIZONTAL);
+        labelRow.setGravity(Gravity.CENTER_VERTICAL);
+        labelRow.addView(new FlagView(this, which == 0 ? FlagView.KOREA : FlagView.TAIWAN),
+                new LinearLayout.LayoutParams(dp(36), dp(24)));
         TextView tv = new TextView(this);
         tv.setText(label);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
         tv.setTextColor(Color.parseColor("#6B7A90"));
-        left.addView(tv);
+        tv.setPadding(dp(8), 0, 0, 0);
+        labelRow.addView(tv);
+        left.addView(labelRow);
 
         final EditText et = new EditText(this);
         et.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
@@ -315,6 +336,114 @@ public class MainActivity extends Activity {
         lp.topMargin = dp(10);
         parent.addView(box, lp);
         return et;
+    }
+
+    /** 用程式畫出國旗（不需要圖檔）。比例 3:2。 */
+    private static class FlagView extends View {
+        static final int KOREA = 0;
+        static final int TAIWAN = 1;
+        private final int type;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path clip = new Path();
+
+        FlagView(Context ctx, int type) {
+            super(ctx);
+            this.type = type;
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight();
+            float rad = h * 0.14f;
+            clip.reset();
+            clip.addRoundRect(new RectF(0, 0, w, h), rad, rad, Path.Direction.CW);
+            c.save();
+            c.clipPath(clip);
+            if (type == TAIWAN) drawTaiwan(c, w, h);
+            else drawKorea(c, w, h);
+            c.restore();
+            // 細邊框（白底的韓國國旗才看得出邊界）
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(1f, h * 0.04f));
+            p.setColor(0x44000000);
+            c.drawRoundRect(new RectF(0.5f, 0.5f, w - 0.5f, h - 0.5f), rad, rad, p);
+            p.setStyle(Paint.Style.FILL);
+        }
+
+        private void drawTaiwan(Canvas c, float w, float h) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFFFE0000);
+            c.drawRect(0, 0, w, h, p);
+            p.setColor(0xFF000095);
+            c.drawRect(0, 0, w / 2f, h / 2f, p);
+            float cx = w / 4f, cy = h / 4f, r = h / 4f * 0.82f;
+            Path star = new Path();
+            for (int i = 0; i < 24; i++) {
+                double a = Math.toRadians(i * 15 - 90);
+                float rr = (i % 2 == 0) ? r : r * 0.72f;
+                float x = cx + (float) (rr * Math.cos(a));
+                float y = cy + (float) (rr * Math.sin(a));
+                if (i == 0) star.moveTo(x, y);
+                else star.lineTo(x, y);
+            }
+            star.close();
+            p.setColor(Color.WHITE);
+            c.drawPath(star, p);
+            p.setColor(0xFF000095);
+            c.drawCircle(cx, cy, r * 0.62f, p);
+            p.setColor(Color.WHITE);
+            c.drawCircle(cx, cy, r * 0.5f, p);
+        }
+
+        private void drawKorea(Canvas c, float w, float h) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(Color.WHITE);
+            c.drawRect(0, 0, w, h, p);
+            float cx = w / 2f, cy = h / 2f, r = h / 4f;
+            // 太極：紅在上、藍在下，整個轉向左上（朝向「乾」卦）
+            c.save();
+            c.rotate(-56.3f, cx, cy);
+            RectF oval = new RectF(cx - r, cy - r, cx + r, cy + r);
+            p.setColor(0xFFCD2E3A);
+            c.drawArc(oval, 180, 180, true, p);
+            p.setColor(0xFF0047A0);
+            c.drawArc(oval, 0, 180, true, p);
+            p.setColor(0xFFCD2E3A);
+            c.drawCircle(cx - r / 2f, cy, r / 2f, p);
+            p.setColor(0xFF0047A0);
+            c.drawCircle(cx + r / 2f, cy, r / 2f, p);
+            c.restore();
+            // 四個角落的卦：乾(左上) 坎(右上) 離(左下) 坤(右下)
+            float u = h / 2f;
+            p.setColor(Color.BLACK);
+            trigram(c, cx, cy, -w, -h, u, new boolean[]{false, false, false});
+            trigram(c, cx, cy, w, -h, u, new boolean[]{true, false, true});
+            trigram(c, cx, cy, -w, h, u, new boolean[]{false, true, false});
+            trigram(c, cx, cy, w, h, u, new boolean[]{true, true, true});
+        }
+
+        /** 畫一個卦：三條線(實線或中間斷開)，線條垂直於「中心→角落」的方向。 */
+        private void trigram(Canvas c, float cx, float cy, float dx, float dy, float u,
+                             boolean[] broken) {
+            float len = 0.6f * u, th = 0.1f * u, gap = 0.055f * u, dist = 1.1f * u;
+            double norm = Math.sqrt(dx * dx + dy * dy);
+            float ux = (float) (dx / norm), uy = (float) (dy / norm);
+            float ang = (float) Math.toDegrees(Math.atan2(-ux, uy));
+            c.save();
+            c.translate(cx + ux * dist, cy + uy * dist);
+            c.rotate(ang);
+            float mid = len * 0.22f;
+            for (int k = 0; k < 3; k++) {
+                float y = (k - 1) * (th + gap);
+                if (broken[k]) {
+                    c.drawRect(-len / 2f, y - th / 2f, -mid / 2f, y + th / 2f, p);
+                    c.drawRect(mid / 2f, y - th / 2f, len / 2f, y + th / 2f, p);
+                } else {
+                    c.drawRect(-len / 2f, y - th / 2f, len / 2f, y + th / 2f, p);
+                }
+            }
+            c.restore();
+        }
     }
 
     private abstract static class SimpleWatcher implements TextWatcher {
