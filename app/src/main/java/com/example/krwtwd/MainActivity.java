@@ -218,6 +218,18 @@ public class MainActivity extends Activity {
         rbp.topMargin = dp(20);
         col.addView(refreshBtn, rbp);
 
+        // 底部：作者資訊（空白區把它推到畫面最下方）
+        col.addView(new View(this), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        TextView author = new TextView(this);
+        author.setText("BY 李侑錟 arvinbox@yahoo.com.tw");
+        author.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        author.setTextColor(Color.parseColor("#6B7A90"));
+        author.setGravity(Gravity.CENTER_HORIZONTAL);
+        author.setPadding(0, dp(24), 0, dp(4));
+        col.addView(author, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         root.addView(scroll, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
