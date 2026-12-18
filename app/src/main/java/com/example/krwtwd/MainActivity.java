@@ -222,7 +222,7 @@ public class MainActivity extends Activity {
         col.addView(new View(this), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         TextView author = new TextView(this);
-        author.setText("BY 李侑錟 arvinbox@yahoo.com.tw");
+        author.setText("BY 李侑錡 arvinbox@yahoo.com.tw");
         author.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         author.setTextColor(Color.parseColor("#6B7A90"));
         author.setGravity(Gravity.CENTER_HORIZONTAL);
